@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>체스 사고 알고리즘 훈련</title>
+<style>
+:root{--bg:#f4f5f7;--panel:#fff;--ink:#20242b;--muted:#697386;--line:#e3e6eb;--accent:#285fba;--accent2:#e8f0ff;--dark:#7793ad;--light:#e9eef3}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{padding:12px 18px;background:#172b46;color:#fff}header h1{margin:0 0 2px;font-size:20px}header p{margin:0;color:#c9d5e5;font-size:13px}
+main{width:100%;max-width:none;margin:10px auto;padding:0 10px;display:grid;grid-template-columns:minmax(0,0.92fr) minmax(0,1.08fr);gap:10px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px;box-shadow:0 3px 14px #18253a0a;min-width:0}
+h2{font-size:15px;margin:0 0 8px}h3{font-size:14px;margin:0 0 6px}.muted{color:var(--muted);font-size:12px}
+.board{display:grid;grid-template-columns:repeat(8,1fr);width:100%;aspect-ratio:1;border:1px solid #9ba8b8;border-radius:4px;overflow:hidden}
+.square{position:relative;display:flex;align-items:center;justify-content:center;border:0;border-radius:0;padding:0;font-size:clamp(22px,3.2vw,42px);cursor:pointer;line-height:1;min-width:0}
+.square.light{background:var(--light)}.square.dark{background:var(--dark)}.square.selected{background:#536477!important;box-shadow:inset 0 0 0 3px #344354;color:#fff}.square.selected .coord{color:#fff}.square.marked:after{content:"";position:absolute;width:22%;height:22%;border-radius:50%;background:#e5a928;opacity:.8}.square .coord{position:absolute;left:3px;top:2px;font-size:9px;color:#334155;line-height:1}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.row>*{min-width:0}button,.filebtn{border:1px solid var(--line);background:#fff;border-radius:7px;padding:6px 9px;color:var(--ink);cursor:pointer;font:inherit;font-size:13px}button.primary{background:var(--accent);border-color:var(--accent);color:#fff}button:disabled{opacity:.4;cursor:not-allowed}input,textarea{width:100%;border:1px solid var(--line);border-radius:7px;padding:7px;font:inherit;background:#fff;color:var(--ink)}textarea{min-height:66px;resize:vertical}.tabs{display:flex;gap:6px;margin:8px 0}.tabs button.active,.step.active{background:var(--accent2);border-color:#9db9ed;color:#174b9c}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:9px}.step{font-size:11px;padding:6px 4px;white-space:normal;line-height:1.25}.step.done{border-color:#86b99a;background:#edf8f0}
+.stage-title{font-size:17px;font-weight:700;margin-bottom:3px}.prompt{background:#f6f8fb;border:1px solid var(--line);border-radius:8px;padding:9px;margin:8px 0;font-size:13px;line-height:1.4}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin:7px 0}.tag{font-size:12px;background:#f0f3f7;padding:4px 7px;border-radius:6px}
+textarea.notes{min-height:66px}.summary{white-space:pre-wrap;background:#f7f8fa;border-radius:8px;padding:9px;font-size:12px;max-height:150px;overflow:auto}
+footer{max-width:none;margin:0 auto;padding:0 12px 12px;color:var(--muted);font-size:11px}
+@media(max-width:680px){main{grid-template-columns:1fr}.square{font-size:clamp(28px,9vw,52px)}.steps{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:681px) and (max-width:900px){.steps{grid-template-columns:repeat(3,minmax(0,1fr))}.panel{padding:9px}.stage-title{font-size:16px}}
+</style></head>
+<body>
+<header><h1>체스 사고 알고리즘 훈련</h1><p>빈 체스판에서 좌표를 선택하고, 단계별 사고 과정과 메모를 기록하세요.</p></header>
+<main>
+<section class="panel">
+ <h2>1. 좌표 선택용 체스판</h2>
+ <div id="board" class="board" aria-label="빈 체스판"></div>
+ <div class="row" style="justify-content:space-between;margin-top:10px"><span class="muted">빈 체스판 · 기물 표시 없음</span><button id="clearMarks">좌표 선택 해제</button></div>
+ <p class="muted">현재 단계에서 확인할 칸을 클릭하세요. 여러 칸을 선택할 수 있습니다.</p>
+</section>
+<section class="panel">
+ <h2>2. 사고 과정 훈련</h2>
+ <div class="steps" id="steps"></div>
+ <div class="stage-title" id="stageTitle"></div><div class="muted" id="stageSub"></div>
+ <div class="prompt" id="prompt"></div>
+ <div class="muted">선택한 좌표 (체스판의 칸을 클릭해 여러 개 선택)</div>
+ <div id="selected" class="tags"><span class="muted">아직 선택한 좌표가 없습니다.</span></div>
+ <label class="muted" for="notes">생각 / 메모</label><textarea id="notes" class="notes" placeholder="이 위치를 선택한 이유나 생각을 적어보세요."></textarea>
+ <div class="row" style="justify-content:space-between;margin-top:12px"><button id="back">이전 단계</button><div class="row"><button id="clearStage">이 단계 초기화</button><button id="complete" class="primary">완료 · 다음 단계</button></div></div>
+ <div id="review" style="display:none;margin-top:16px"><h3>훈련 기록 복기</h3><div id="summary" class="summary"></div><div class="row" style="margin-top:9px"><button id="copy">기록 복사</button><button id="export">기록 내보내기</button><button id="restart" class="primary">새 훈련 시작</button></div></div>
+ <div class="muted" style="margin-top:12px">자동 정답 판정은 하지 않습니다. 정답과 엔진 분석은 Lichess에서 확인하고, 여기서는 사고 과정만 기록합니다.</div>
+</section>
+</main><footer>개인용 로컬 웹앱 · 기록은 이 브라우저의 로컬 저장소에 보관됩니다. 파일을 다른 브라우저나 기기로 옮기려면 기록 내보내기를 사용하세요.</footer>
+<script>
+const $=id=>document.getElementById(id);
+const names=['포지션 관찰','공짜','방치','과부하','취약','노출','표적','카무','후보 수 탐색','수읽기','사고 과정 복기'];
+const prompts=[
+'전체 포지션을 관찰하세요. 기물 배치, 공격과 방어 관계, 킹의 안전, 기물의 가치를 살펴봅니다.',
+'상대가 실질적인 대가 없이 내줄 수 있는 기물이 있나요? 해당 기물이나 관련 칸을 표시하세요.',
+'제대로 보호받지 못하거나 방어가 부족한 기물이 있나요?',
+'하나의 기물이 여러 방어 임무를 동시에 맡고 있나요?',
+'방어가 부족한 지점이나 기물이 있나요?',
+'공격에 노출된 기물이나 킹이 있나요?',
+'공격을 집중할 수 있는 대상은 무엇인가요?',
+'낮은 가치의 기물로 높은 가치의 기물을 공격할 수 있는 상황이 있나요?',
+'가능한 후보 수를 찾아보세요. 체크 → 잡기 → 위협 순서로 살펴봅니다.',
+'각 후보 수에 대해 상대의 최선의 대응과 그 이후의 전개를 계산하세요.',
+'선택한 좌표와 메모를 돌아보세요. 정답 판정은 Lichess에서 별도로 확인합니다.'
+];
+let board=[],stage=0,records=names.map(()=>({squares:[],notes:'',done:false})),finished=false;
+function squareName(i){return 'abcdefgh'[i%8]+(8-Math.floor(i/8));}
+function renderBoard(){board=Array(64).fill('');$('board').innerHTML='';for(let i=0;i<64;i++){let row=Math.floor(i/8),col=i%8,btn=document.createElement('button');btn.className='square '+((row+col)%2?'dark':'light');btn.type='button';btn.dataset.i=i;let c=document.createElement('span');c.className='coord';c.textContent=col===0?8-row:row===7?'abcdefgh'[col]:'';btn.append(c);$('board').append(btn);}}
+function renderSteps(){ $('steps').innerHTML='';names.forEach((n,i)=>{let b=document.createElement('button');b.className='step'+(i===stage?' active':'')+(records[i].done?' done':'');b.textContent=(i+1)+'. '+n;b.onclick=()=>{stage=i;renderStage();};$('steps').append(b);});}
+function renderStage(){document.querySelectorAll('.square').forEach(btn=>btn.classList.toggle('selected',records[stage].squares.includes(squareName(+btn.dataset.i))));renderSteps();$('stageTitle').textContent=`${stage+1}. ${names[stage]}`;$('stageSub').textContent=`전체 ${names.length}단계 · ${records[stage].done?'완료한 단계':'진행 중'}`;$('prompt').textContent=prompts[stage];$('notes').value=records[stage].notes;$('selected').innerHTML='';if(records[stage].squares.length)records[stage].squares.forEach(s=>{let t=document.createElement('span');t.className='tag';t.textContent=s;$('selected').append(t);});else $('selected').innerHTML='<span class="muted">아직 선택한 좌표가 없습니다.</span>';$('back').disabled=stage===0;$('complete').textContent=stage===names.length-1?'복기 보기':'완료 · 다음 단계';$('review').style.display=finished?'block':'none';}
+function save(){localStorage.setItem('chessThinkingTrainer',JSON.stringify({stage,records}));}
+function refreshReview(){let txt=names.map((n,i)=>`${i+1}. ${n}\n좌표: ${records[i].squares.join(', ')||'선택 없음'}\n메모: ${records[i].notes||'없음'}`).join('\n\n');$('summary').textContent=txt;}
+$('board').addEventListener('click',e=>{let btn=e.target.closest('button.square');if(!btn)return;let s=squareName(+btn.dataset.i),r=records[stage],idx=r.squares.indexOf(s);if(idx>=0)r.squares.splice(idx,1);else r.squares.push(s);renderStage();save();});
+$('notes').addEventListener('input',()=>{records[stage].notes=$('notes').value;save();});
+$('complete').onclick=()=>{records[stage].done=true;if(stage===names.length-1){finished=true;refreshReview();$('review').style.display='block';}else stage++;renderStage();save();};
+$('back').onclick=()=>{if(stage>0)stage--;renderStage();save();};
+$('clearStage').onclick=()=>{records[stage]={squares:[],notes:'',done:false};finished=false;renderStage();save();};
+$('clearMarks').onclick=()=>{records[stage].squares=[];renderStage();save();};
+$('copy').onclick=async()=>{await navigator.clipboard.writeText($('summary').textContent);alert('훈련 기록을 복사했습니다.');};
+$('export').onclick=()=>{let blob=new Blob([JSON.stringify({created:new Date().toISOString(),records},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='chess-training-record.json';a.click();URL.revokeObjectURL(a.href);};
+$('restart').onclick=()=>{stage=0;records=names.map(()=>({squares:[],notes:'',done:false}));finished=false;renderStage();save();};
+try{let saved=JSON.parse(localStorage.getItem('chessThinkingTrainer'));if(saved?.records?.length===names.length){records=saved.records;stage=saved.stage||0;}}catch(e){}
+renderBoard();renderStage();if(records.every(r=>r.done)){finished=true;refreshReview();$('review').style.display='block';}
+</script></body></html>

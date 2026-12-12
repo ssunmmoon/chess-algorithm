@@ -1,0 +1,33 @@
+{
+  "name": "chess-thinking-trainer",
+  "version": "1.0.0",
+  "description": "체스 사고 알고리즘 훈련 프로그램",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win portable"
+  },
+  "devDependencies": {
+    "electron": "^34.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "local.chess.thinkingtrainer",
+    "productName": "체스 사고 훈련",
+    "asar": true,
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    }
+  }
+}
